@@ -2,6 +2,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const ADMIN_USER_ID = "1a219541-3a0e-4f77-8345-711b56f900de";
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -32,20 +34,51 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  if (request.nextUrl.pathname === "/admin/login") {
-    return supabaseResponse;
+  function redirectTo(pathname: string) {
+    const redirectUrl = request.nextUrl.clone();
+
+    redirectUrl.pathname = pathname;
+    redirectUrl.search = "";
+
+    const response = NextResponse.redirect(redirectUrl);
+
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      response.cookies.set(cookie);
+    });
+
+    return response;
   }
 
   const { data, error } = await supabase.auth.getClaims();
 
-  if (error || !data?.claims) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/admin/login";
-    redirectUrl.search = "";
+  const userId = error ? null : data?.claims?.sub;
 
-    return NextResponse.redirect(redirectUrl);
+  const isAdmin = userId === ADMIN_USER_ID;
+
+  // PAGINA DE INICIO DE SESION ADMINISTRATIVA
+  if (request.nextUrl.pathname === "/admin/login") {
+    if (isAdmin) {
+      return redirectTo("/admin");
+    }
+
+    if (userId) {
+      return redirectTo("/client");
+    }
+
+    return supabaseResponse;
   }
 
+  // USUARIO SIN SESION
+  if (!userId) {
+    return redirectTo("/admin/login");
+  }
+
+  // USUARIO SIN PERMISOS ADMINISTRATIVOS
+  if (!isAdmin) {
+    return redirectTo("/client");
+  }
+
+  // ADMINISTRADOR AUTORIZADO
   return supabaseResponse;
 }
 

@@ -1,27 +1,10 @@
 
 "use client";
 
-import { useState, useEffect,useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        container: HTMLElement,
-        options: {
-          sitekey: string;
-          callback: (token: string) => void;
-          "expired-callback"?: () => void;
-          "error-callback"?: () => void;
-        }
-      ) => string;
-      reset: (widgetId?: string) => void;
-      remove: (widgetId: string) => void;
-    };
-  }
-}
 export default function AdminDashboard() {
   const router = useRouter();
 
@@ -32,6 +15,8 @@ export default function AdminDashboard() {
   const [pendingQuotes, setPendingQuotes] = useState(0);
   const [totalClients, setTotalClients] = useState(0);
   const [activeServices, setActiveServices] = useState(0);
+  const [orderCounts, setOrderCounts] = useState<(number | null)[]>([null, null, null, null]);
+  const [ordersError, setOrdersError] = useState(false);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -44,12 +29,20 @@ export default function AdminDashboard() {
         return;
       }
 
+      if (session.user.id !== "1a219541-3a0e-4f77-8345-711b56f900de") {
+        router.replace("/client");
+        return;
+      }
       setEmail(session.user.email ?? "");
 
       const [
         quotesResult,
         clientsResult,
         servicesResult,
+        totalOrdersResult,
+        pendingOrdersResult,
+        inProgressOrdersResult,
+        completedOrdersResult,
       ] = await Promise.all([
         supabase.from("quote_requests").select("id, status"),
         supabase.from("clients").select("id", { count: "exact", head: true }),
@@ -57,6 +50,10 @@ export default function AdminDashboard() {
           .from("services")
           .select("id", { count: "exact", head: true })
           .eq("is_active", true),
+        supabase.from("orders").select("id", { count: "exact", head: true }),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "in_progress"),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "completed"),
       ]);
 
       if (quotesResult.error) {
@@ -81,6 +78,9 @@ export default function AdminDashboard() {
         setActiveServices(servicesResult.count ?? 0);
       }
 
+      const results = [totalOrdersResult, pendingOrdersResult, inProgressOrdersResult, completedOrdersResult];
+      setOrderCounts(results.map((result) => result.error ? null : result.count));
+      setOrdersError(results.some((result) => Boolean(result.error)));
       setLoading(false);
     }
 
@@ -100,6 +100,7 @@ export default function AdminDashboard() {
         { label: "Resumen", href: "/admin", icon: "▦" },
         { label: "Cotizaciones", href: "/admin/cotizaciones", icon: "▤" },
         { label: "Clientes", href: "/admin/clientes", icon: "♙" },
+        { label: "Pedidos", href: "/admin/orders", icon: "▣" },
       ],
     },
     {
@@ -160,6 +161,10 @@ export default function AdminDashboard() {
       color: "indigo",
       description: "Disponibles en la web",
     },
+    { title: "Total de pedidos", value: orderCounts[0] ?? "—", icon: "▣", color: "blue", description: "Solicitudes de Nexxore Client" },
+    { title: "Pedidos pendientes", value: orderCounts[1] ?? "—", icon: "◷", color: "amber", description: "Esperando confirmación" },
+    { title: "En desarrollo", value: orderCounts[2] ?? "—", icon: "◇", color: "indigo", description: "Proyectos en ejecución" },
+    { title: "Pedidos completados", value: orderCounts[3] ?? "—", icon: "✓", color: "green", description: "Proyectos completados" },
   ];
 
   const colorStyles: Record<string, string> = {
@@ -167,6 +172,7 @@ export default function AdminDashboard() {
     amber: "bg-amber-500/10 text-amber-400",
     cyan: "bg-cyan-500/10 text-cyan-400",
     indigo: "bg-indigo-500/10 text-indigo-400",
+    green: "bg-green-500/10 text-green-600",
   };
 
   return (
@@ -316,6 +322,11 @@ export default function AdminDashboard() {
             </p>
           </div>
 
+          {ordersError && (
+            <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+              No se pudieron cargar algunos indicadores de pedidos. Recarga la página para reintentar.
+            </p>
+          )}
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {stats.map((item) => (
               <div
@@ -361,6 +372,12 @@ export default function AdminDashboard() {
                 description: "Revisa y administra las solicitudes recibidas.",
                 href: "/admin/cotizaciones",
                 icon: "▤",
+              },
+              {
+                title: "Gestionar pedidos",
+                description: "Actualiza el estado, precio, progreso y entrega de los proyectos.",
+                href: "/admin/orders",
+                icon: "▣",
               },
               {
                 title: "Administrar clientes",

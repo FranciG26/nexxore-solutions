@@ -1,0 +1,29 @@
+
+{
+  "id": "/client",
+  "name": "Nexxore Client",
+  "short_name": "Nexxore",
+  "description": "Tu camino a la digitalización. Gestiona tus pedidos y proyectos con Nexxore Solutions.",
+  "start_url": "/client",
+  "scope": "/client",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFFFF",
+  "theme_color": "#080F1E",
+  "lang": "es",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/client-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/client-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

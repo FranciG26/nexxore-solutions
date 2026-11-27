@@ -104,7 +104,7 @@ useEffect(() => {
 
   const content = {
     es: {
-      nav: ["Inicio", "Nosotros", "Servicios","Catálogo", "Contacto"],
+      nav: ["Inicio", "Nosotros", "Servicios","Catálogo", "Contacto", "Nexxore Client"],
       label: "SOLUCIONES TECNOLÓGICAS PARA EMPRESAS",
       title: "Tu negocio. Nuestra tecnología. Nuevas posibilidades.",
       description:
@@ -122,7 +122,7 @@ useEffect(() => {
       ],
       clientTitle: "¿Ya eres cliente de Nexxore?",
       clientDescription:
-        "Próximamente podrás consultar tus pedidos y proyectos desde Nexxore Client.",
+        "Consulta tus pedidos y proyectos desde Nexxore Client.",
       clientButton: "Área de clientes",
       footer: "Tu camino a la digitalización.",
       quoteTitle: "Solicita una cotización",
@@ -143,7 +143,7 @@ quoteSubmit: "Enviar solicitud de cotización",
 quotePrivacy: "Tus datos serán utilizados para gestionar tu solicitud.",
     },
     en: {
-      nav: ["Home", "About", "Services","Catalog", "Contact"],
+      nav: ["Home", "About", "Services","Catalog", "Contact", "Nexxore Client"],
       label: "TECHNOLOGY SOLUTIONS FOR BUSINESSES",
       title: "Your business. Our technology. New possibilities.",
       description:
@@ -161,7 +161,7 @@ quotePrivacy: "Tus datos serán utilizados para gestionar tu solicitud.",
       ],
       clientTitle: "Already a Nexxore client?",
       clientDescription:
-        "Soon you will be able to track your orders and projects through Nexxore Client.",
+        "Track your orders and projects through Nexxore Client.",
       clientButton: "Client area",
       footer: "Your path to digitalization.",
       quoteTitle: "Request a Quote",
@@ -369,24 +369,6 @@ if (!response.ok) {
 
   return (
     <main className="min-h-screen bg-white text-slate-900">
-      {menuOpen && (
-  <nav className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
-    <div className="flex flex-col gap-4">
-      {t.nav.map((item, index) => (
-        <a
-          key={item}
-          href={["#", "#about", "#services", "#catalogo", "#contact"][index]}
-          onClick={() => setMenuOpen(false)}
-          className="text-sm font-medium text-slate-700 transition hover:text-blue-600"
-        >
-          {item}
-        </a>
-      ))}
-    </div>
-  </nav>
-)}
-     
-
 <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 shadow-sm shadow-slate-900/5 backdrop-blur-xl">
   <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 md:px-6">
 
@@ -407,11 +389,11 @@ if (!response.ok) {
     </a>
 
     {/* Navegación escritorio */}
-    <nav className="hidden items-center gap-7 lg:flex">
+    <nav className="hidden items-center gap-4 xl:gap-6 xl:flex">
       {t.nav.map((item, index) => (
         <a
           key={item}
-          href={["#", "#about", "#services", "#catalogo", "#contact"][index]}
+          href={["#", "#about", "#services", "#catalogo", "#contact", "/client"][index]}
           className="relative text-sm font-semibold text-slate-600 transition duration-200 hover:text-blue-600"
         >
           {item}
@@ -452,7 +434,7 @@ if (!response.ok) {
       {/* Botón de cotización escritorio */}
       <a
         href="#cotizacion"
-        className="hidden rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 lg:inline-flex"
+        className="hidden rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 xl:inline-flex"
       >
         {language === "es" ? "Solicitar cotización" : "Get a quote"}
       </a>
@@ -467,7 +449,7 @@ if (!response.ok) {
             : language === "es" ? "Abrir menú" : "Open menu"
         }
         aria-expanded={menuOpen}
-        className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600 lg:hidden"
+        className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600 xl:hidden"
       >
         {menuOpen ? (
           <svg
@@ -498,13 +480,13 @@ if (!response.ok) {
 
   {/* Menú móvil */}
   {menuOpen && (
-    <nav className="border-t border-slate-200 bg-white/95 px-6 py-5 shadow-xl shadow-slate-900/5 backdrop-blur-xl lg:hidden">
+    <nav className="border-t border-slate-200 bg-white/95 px-6 py-5 shadow-xl shadow-slate-900/5 backdrop-blur-xl xl:hidden">
       <div className="mx-auto flex max-w-7xl flex-col gap-2">
 
         {t.nav.map((item, index) => (
           <a
             key={item}
-            href={["#", "#about", "#services", "#catalogo", "#contact"][index]}
+            href={["#", "#about", "#services", "#catalogo", "#contact", "/client"][index]}
             onClick={() => setMenuOpen(false)}
             className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-600"
           >
@@ -1409,6 +1391,36 @@ if (!response.ok) {
   </div>
 </section>
 
+
+{/* NEXXORE CLIENT */}
+<section id="nexxore-client" className="bg-[#080F1E] px-6 py-20 text-white">
+  <div className="mx-auto grid max-w-6xl items-center gap-12 rounded-3xl border border-blue-400/20 bg-gradient-to-br from-blue-950 to-slate-950 p-7 md:p-12 lg:grid-cols-2">
+    <div>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">NEXXORE CLIENT</p>
+      <h2 className="mt-5 text-4xl font-extrabold tracking-tight md:text-5xl">
+        {language === "es" ? "Tus proyectos, siempre contigo." : "Your projects, always with you."}
+      </h2>
+      <p className="mt-6 text-base leading-8 text-slate-300">
+        {language === "es" ? "Gestiona tus pedidos, consulta el progreso de tus proyectos y mantente conectado con Nexxore Solutions." : "Manage your orders, track project progress and stay connected with Nexxore Solutions."}
+      </p>
+      <a href="/client" className="mt-8 inline-flex rounded-xl bg-blue-600 px-7 py-4 font-bold text-white transition hover:bg-blue-500">
+        {language === "es" ? "Acceder a Nexxore Client" : "Open Nexxore Client"} →
+      </a>
+      <p className="mt-4 text-xs text-slate-400">{language === "es" ? "Aplicación web con opción de instalación en dispositivos compatibles." : "Web app with installation on compatible devices."}</p>
+    </div>
+    <div className="rounded-3xl border border-white/10 bg-white/5 p-6 md:p-8">
+      <div className="flex items-center gap-4">
+        <Image src="/icons/client-192.png" alt="Nexxore Client" width={72} height={72} className="rounded-2xl bg-white" />
+        <div><p className="text-xl font-bold">Nexxore Client</p><p className="mt-1 text-sm text-slate-400">{language === "es" ? "Tu espacio digital" : "Your digital workspace"}</p></div>
+      </div>
+      <div className="mt-8 space-y-3">
+        {(language === "es" ? ["Explora nuestro catálogo", "Realiza y consulta tus pedidos", "Sigue el progreso de tus proyectos", "Instala la aplicación en tu dispositivo"] : ["Explore our catalog", "Place and view orders", "Track your project progress", "Install the app on your device"]).map((feature) => (
+          <div key={feature} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200"><span className="font-bold text-cyan-300">✓</span>{feature}</div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
 
 {/* FOOTER */}
 <footer className="border-t border-white/10 bg-[#050A13] px-6 py-12 text-center text-sm text-slate-400">
