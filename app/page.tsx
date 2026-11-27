@@ -1,10 +1,106 @@
 "use client";
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect,useRef } from "react";
 import { supabase } from "@/lib/supabase";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          callback: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        }
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
 export default function Home() {
   const [language, setLanguage] = useState<"es" | "en">("es");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+
+const turnstileRef = useRef<HTMLDivElement>(null);
+
+const turnstileWidgetId = useRef<string | null>(null);
+
+useEffect(() => {
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+  if (!siteKey) {
+    console.error("Falta configurar la Site Key de Turnstile.");
+    return;
+  }
+
+  let cancelled = false;
+
+  const renderWidget = () => {
+    if (
+      cancelled ||
+      !turnstileRef.current ||
+      !window.turnstile
+    ) {
+      return;
+    }
+
+    turnstileWidgetId.current = window.turnstile.render(
+      turnstileRef.current,
+      {
+        sitekey: siteKey,
+
+        callback: (token) => {
+          setTurnstileToken(token);
+        },
+
+        "expired-callback": () => {
+          setTurnstileToken("");
+        },
+
+        "error-callback": () => {
+          setTurnstileToken("");
+        },
+      }
+    );
+  };
+
+  const scriptUrl =
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+  let script = document.querySelector<HTMLScriptElement>(
+    `script[src="${scriptUrl}"]`
+  );
+
+  if (!script) {
+    script = document.createElement("script");
+    script.src = scriptUrl;
+    script.async = true;
+    script.defer = true;
+  }
+
+  script.addEventListener("load", renderWidget);
+
+  if (window.turnstile) {
+    renderWidget();
+  } else if (!script.isConnected) {
+    document.head.appendChild(script);
+  }
+
+  return () => {
+    cancelled = true;
+    script?.removeEventListener("load", renderWidget);
+
+    if (turnstileWidgetId.current && window.turnstile) {
+      window.turnstile.remove(turnstileWidgetId.current);
+      turnstileWidgetId.current = null;
+    }
+  };
+}, []);
+
 
   const content = {
     es: {
@@ -182,22 +278,79 @@ const handleQuoteSubmit = async (
     ).trim(),
   };
 
-  const { error } = await supabase
-    .from("quote_requests")
-    .insert([quoteData]);
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (error) {
-console.error(
-  "DETALLES DEL ERROR:",
-  JSON.stringify(error, Object.getOwnPropertyNames(error))
-);
+  if (
+    !quoteData.full_name ||
+    !quoteData.email ||
+    !quoteData.service ||
+    !quoteData.project_description
+  ) {
     setQuoteMessage(
       language === "es"
-        ? "No se pudo enviar tu solicitud. Inténtalo nuevamente."
-        : "Your request could not be submitted. Please try again."
+        ? "Completa todos los campos obligatorios."
+        : "Please complete all required fields."
     );
     return;
   }
+
+  if (!emailRegex.test(quoteData.email)) {
+    setQuoteMessage(
+      language === "es"
+        ? "Introduce un correo electrónico válido."
+        : "Please enter a valid email address."
+    );
+    return;
+  }
+
+  if (
+    quoteData.full_name.length > 100 ||
+    quoteData.email.length > 254 ||
+    (quoteData.business_name?.length ?? 0) > 150 ||
+    quoteData.project_description.length > 3000
+  ) {
+    setQuoteMessage(
+      language === "es"
+        ? "Algunos campos superan la longitud permitida."
+        : "Some fields exceed the allowed length."
+    );
+    return;
+  }
+
+
+
+if (!turnstileToken) {
+  setQuoteMessage(
+    language === "es"
+      ? "Completa la verificación de seguridad."
+      : "Please complete the security verification."
+  );
+  return;
+}
+
+const response = await fetch("/api/quote", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    ...quoteData,
+    turnstileToken,
+  }),
+});
+
+
+const result = await response.json();
+
+if (!response.ok) {
+  setQuoteMessage(
+    language === "es"
+      ? result.error || "No se pudo enviar la solicitud."
+      : "Could not submit your request."
+  );
+  return;
+}
+
 
   setQuoteMessage(
     language === "es"
@@ -205,7 +358,13 @@ console.error(
       : "Your request has been submitted successfully!"
   );
 
-  form.reset();
+    form.reset();
+
+  setTurnstileToken("");
+
+  if (window.turnstile && turnstileWidgetId.current) {
+    window.turnstile.reset(turnstileWidgetId.current);
+  }
 };
 
   return (
@@ -1077,6 +1236,10 @@ console.error(
           />
         </div>
 
+      </div>
+
+      <div className="mt-6 flex justify-center">
+        <div ref={turnstileRef}></div>
       </div>
 
       <button
