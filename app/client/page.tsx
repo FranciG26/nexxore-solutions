@@ -100,7 +100,83 @@ const [searchTerm, setSearchTerm] = useState("");
       setAuthError(error instanceof Error ? error.message : "No se pudo completar la solicitud.");
     } finally { setBusy(false); }
   }
+  async function handleForgotPassword() {
+  if (busy) return;
 
+  setAuthError("");
+  setMessage("");
+
+  const cleanEmail = email.trim();
+
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    setAuthError("Introduce un correo electrónico válido.");
+    return;
+  }
+
+  setBusy(true);
+
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      cleanEmail,
+      {
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      }
+    );
+
+    if (error) throw error;
+
+    setMessage(
+      "Si existe una cuenta asociada a este correo, recibirás un enlace para restablecer tu contraseña."
+    );
+  } catch (error) {
+    setAuthError(
+      error instanceof Error
+        ? error.message
+        : "No se pudo procesar la solicitud."
+    );
+  } finally {
+    setBusy(false);
+  }
+}
+async function handleResendConfirmation() {
+  if (busy) return;
+
+  setAuthError("");
+  setMessage("");
+
+  const cleanEmail = email.trim();
+
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    setAuthError("Introduce un correo electrónico válido.");
+    return;
+  }
+
+  setBusy(true);
+
+  try {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: cleanEmail,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+
+    if (error) throw error;
+
+    setMessage(
+      "Si tu cuenta está pendiente de verificación, recibirás un correo de confirmación. Revisa también la carpeta de spam."
+    );
+  } catch (error) {
+    setAuthError(
+      error instanceof Error
+        ? error.message
+        : "No se pudo reenviar el correo. Inténtalo nuevamente."
+    );
+  } finally {
+    setBusy(false);
+  }
+}
   async function saveProfile(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!userId || !fullName.trim()) return;
@@ -648,6 +724,28 @@ const filteredCatalog = catalogItems.filter((item) => {
                   {register && <p className="text-xs text-slate-400">Mínimo 8 caracteres, mayúsculas, minúsculas y números.</p>}
                   <button disabled={busy} className="w-full rounded-xl bg-blue-600 p-3 font-bold disabled:opacity-50">{busy ? "Procesando..." : register ? "Registrarme" : "Acceder"}</button>
                   <button type="button" disabled={busy} onClick={() => { setRegister(!register); setAuthError(""); setMessage(""); setPassword(""); }} className="w-full text-sm text-blue-400">{register ? "Ya tengo una cuenta" : "Crear una cuenta"}</button>
+                                    {!register && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleResendConfirmation}
+                        className="w-full rounded-xl border border-blue-500/30 px-4 py-3 text-sm font-semibold text-blue-400 transition hover:bg-blue-500/10 disabled:opacity-50"
+                      >
+                        Reenviar correo de confirmación
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleForgotPassword}
+                        className="w-full text-sm font-semibold text-blue-400 transition hover:text-blue-300 disabled:opacity-50"
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </button>
+                    </>
+                  )}
+                
                 </form>
               ) : (
                 <div className="space-y-4">
