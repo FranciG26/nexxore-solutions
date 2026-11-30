@@ -1,0 +1,11 @@
+app/admin/orders/page.tsx
+app/admin/page.tsx
+app/auth/callback/route.ts
+app/client/InstallButton.tsx
+app/client/layout.tsx
+app/client/page.tsx
+app/page.tsx
+proxy.ts
+public/client-manifest.json
+public/icons/client-192.png
+public/icons/client-512.png
